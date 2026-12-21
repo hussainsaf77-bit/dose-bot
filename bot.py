@@ -82,6 +82,7 @@ def api_link_telegram(telegram_id: str, code: str, username: str = "") -> dict:
         with _ur.urlopen(req, timeout=10) as r:
             return _json.loads(r.read())
     except Exception as e:
+        print(f"link-telegram failed: {type(e).__name__} status={getattr(e, 'code', '-')}")
         try:
             body = e.read().decode("utf-8", "ignore")
             data = _json.loads(body)
@@ -5636,6 +5637,7 @@ def build_conv():
         fallbacks=[
             CallbackQueryHandler(retry_photo, pattern="^retry_photo$"),
             CommandHandler("start", start),
+            CommandHandler("link", link_account_cmd),
             CommandHandler("stats", stats_cmd),
             MessageHandler(filters.ALL, fallback)],
         allow_reentry=True,
