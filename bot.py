@@ -66,6 +66,31 @@ def api_track_usage(telegram_id: str, action: str = "search") -> dict:
     except:
         return {"allowed": True, "used": 0, "limit": -1}
 
+def api_link_telegram(telegram_id: str, code: str, username: str = "") -> dict:
+    """استبدال رمز ربط الموقع: الخادم يتحقق من الرمز ويربط telegram_id بالحساب."""
+    try:
+        payload = _json.dumps(
+            {"telegramId": str(telegram_id), "code": str(code or ""), "username": username or ""},
+            ensure_ascii=False,
+        ).encode("utf-8")
+        req = _ur.Request(
+            f"{API_BASE}/api/bot/link-telegram",
+            data=payload,
+            method="POST",
+            headers={"Content-Type": "application/json", "x-bot-secret": BOT_SECRET},
+        )
+        with _ur.urlopen(req, timeout=10) as r:
+            return _json.loads(r.read())
+    except Exception as e:
+        try:
+            body = e.read().decode("utf-8", "ignore")
+            data = _json.loads(body)
+            if isinstance(data, dict) and data.get("message"):
+                return data
+        except Exception:
+            pass
+        return {"ok": False, "message": "تعذر الربط الآن. تحقق من الرمز أو أنشئ رمزًا جديدًا من الموقع."}
+
 LINK_MSG = {
     "ar": "🔗 *ربط حساب الموقع*\n\nبربط حسابك ستحصل على:\n✅ اشتراك موحد للموقع والبوت\n✅ لوحة تحكم كاملة\n✅ تاريخ بحث محفوظ\n\n👇 سجّل من هنا:",
     "en": "🔗 *Link Website Account*\n\nBy linking you get:\n✅ Unified subscription\n✅ Full dashboard\n✅ Saved history\n\n👇 Register here:"
@@ -1717,6 +1742,16 @@ DRUG_CONCS = {
 }
 
 async def start(u, ctx):
+    _args = getattr(ctx, "args", None) or []
+    if _args and str(_args[0]).startswith("link_"):
+        _code = str(_args[0])[5:]
+        _res = api_link_telegram(str(u.effective_user.id), _code, getattr(u.effective_user, "username", "") or "")
+        await u.message.reply_text(
+            _res.get("message") or ("✅ تم ربط حسابك بتيليجرام." if _res.get("ok") else "تعذر الربط. أنشئ رمزًا جديدًا من الموقع."),
+            reply_markup=ReplyKeyboardRemove(),
+        )
+        if _res.get("ok"):
+            return STATE_MAIN_MENU
     try:
         await u.message.reply_text("✨ مرحباً بك في منصة جرعة الطبية", reply_markup=ReplyKeyboardRemove())
     except Exception:
@@ -6046,7 +6081,17 @@ async def successful_payment(update, ctx):
 
 
 async def link_account_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """أمر /link لربط حساب الموقع"""
+    """أمر /link <code> لربط حساب الموقع برمز من الموقع"""
+    _args = getattr(context, "args", None) or []
+    if _args:
+        _res = api_link_telegram(
+            str(update.effective_user.id), str(_args[0]),
+            getattr(update.effective_user, "username", "") or "",
+        )
+        await update.message.reply_text(
+            _res.get("message") or ("✅ تم ربط حسابك بتيليجرام." if _res.get("ok") else "تعذر الربط. أنشئ رمزًا جديدًا من الموقع.")
+        )
+        return
     uid = str(update.effective_user.id)
     lang = get_lang(context)
     
@@ -6061,7 +6106,7 @@ async def link_account_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             msg = f"✅ *Account Linked*\n\n📧 Email: {email}\n💳 Plan: {plan}\n\n[🌐 Open Dashboard](https://web-dose.vercel.app/?welcome=1&v=3.8"
     else:
         if lang == "ar":
-            msg = f"🔗 *ربط حساب الموقع*\n\nاربط حسابك للحصول على:\n✅ اشتراك موحد للموقع والبوت\n✅ لوحة تحكم كاملة\n✅ تاريخ بحث محفوظ\n✅ تذكيرات متقدمة\n\n👇 سجّل أو ادخل من هنا:"
+            msg = f"🔗 *ربط حساب الموقع*\n\nمن الموقع: التذكيرات ← التنبيه والموقع مغلق ← ربط تيليجرام، ثم افتح الرابط أو أرسل لي:\n/link الرمز\n\nالرمز صالح 10 دقائق ولمرة واحدة، ولا نحتاج اسم مستخدمك."
         else:
             msg = f"🔗 *Link Website Account*\n\nGet unified subscription for website & bot\n\n👇 Register or login here:"
         
