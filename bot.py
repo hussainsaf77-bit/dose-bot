@@ -92,6 +92,25 @@ def api_link_telegram(telegram_id: str, code: str, username: str = "") -> dict:
             pass
         return {"ok": False, "message": "تعذر الربط الآن. تحقق من الرمز أو أنشئ رمزًا جديدًا من الموقع."}
 
+def api_bot_payment(telegram_id, plan_id, charge_id, stars_amount, username="", first_name="", lang="ar") -> dict:
+    """مزامنة دفع نجوم Telegram مع المنصة؛ charge_id مفتاح عدم التكرار في الخادم."""
+    try:
+        payload = _json.dumps(
+            {"telegramId": str(telegram_id), "planId": plan_id,
+             "externalTxId": str(charge_id or ""), "starsAmount": int(stars_amount),
+             "username": username or "", "firstName": first_name or "", "lang": lang},
+            ensure_ascii=False,
+        ).encode("utf-8")
+        req = _ur.Request(
+            f"{API_BASE}/api/bot/payment", data=payload, method="POST",
+            headers={"Content-Type": "application/json", "x-bot-secret": BOT_SECRET},
+        )
+        with _ur.urlopen(req, timeout=15) as r:
+            return _json.loads(r.read())
+    except Exception as e:
+        print(f"bot/payment sync failed: {type(e).__name__} status={getattr(e, 'code', '-')}")
+        return {"ok": False}
+
 LINK_MSG = {
     "ar": "🔗 *ربط حساب الموقع*\n\nبربط حسابك ستحصل على:\n✅ اشتراك موحد للموقع والبوت\n✅ لوحة تحكم كاملة\n✅ تاريخ بحث محفوظ\n\n👇 سجّل من هنا:",
     "en": "🔗 *Link Website Account*\n\nBy linking you get:\n✅ Unified subscription\n✅ Full dashboard\n✅ Saved history\n\n👇 Register here:"
@@ -5638,6 +5657,8 @@ def build_conv():
             CallbackQueryHandler(retry_photo, pattern="^retry_photo$"),
             CommandHandler("start", start),
             CommandHandler("link", link_account_cmd),
+            CommandHandler("plans", plans_cmd),
+            CommandHandler("upgrade", upgrade_cmd),
             CommandHandler("stats", stats_cmd),
             MessageHandler(filters.ALL, fallback)],
         allow_reentry=True,
@@ -5933,10 +5954,10 @@ from datetime import datetime, timedelta
 SUBS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "subscriptions.json")
 
 PLANS = {
-    "month":  {"stars": 200,  "days": 30,  "label": "شهري"},
-    "3month": {"stars": 500,  "days": 90,  "label": "3 أشهر"},
-    "6month": {"stars": 900,  "days": 180, "label": "6 أشهر"},
-    "year":   {"stars": 1500, "days": 365, "label": "سنوي"},
+    "month":  {"stars": 200,  "days": 30,  "label": "شهري", "plan_id": "monthly"},
+    "3month": {"stars": 500,  "days": 120, "label": "3 أشهر + شهر مجانًا", "plan_id": "3months"},
+    "6month": {"stars": 900,  "days": 240, "label": "6 أشهر + شهران مجانًا", "plan_id": "6months"},
+    "year":   {"stars": 1500, "days": 545, "label": "سنوي + 6 أشهر مجانًا", "plan_id": "yearly"},
 }
 
 def load_subs():
@@ -5980,9 +6001,11 @@ def get_expiry(user_id):
         return None
     return subs[uid]["expiry"]
 
-def activate_premium(user_id, days):
+def activate_premium(user_id, days, charge_id=""):
     subs = load_subs()
     uid = str(user_id)
+    if charge_id and uid in subs and charge_id in (subs[uid].get("charges") or []):
+        return subs[uid]["expiry"][:10]
     now = datetime.now()
     if uid in subs:
         current = datetime.fromisoformat(subs[uid]["expiry"])
@@ -5992,7 +6015,10 @@ def activate_premium(user_id, days):
             expiry = now + timedelta(days=days)
     else:
         expiry = now + timedelta(days=days)
-    subs[uid] = {"expiry": expiry.isoformat(), "activated": now.isoformat()}
+    charges = list((subs.get(uid) or {}).get("charges") or [])
+    if charge_id:
+        charges.append(charge_id)
+    subs[uid] = {"expiry": expiry.isoformat(), "activated": now.isoformat(), "charges": charges[-50:]}
     save_subs(subs)
     return expiry.strftime("%Y-%m-%d")
 
@@ -6009,6 +6035,10 @@ PADDLE_CHECKOUT = "https://web-dose.vercel.app/?welcome=1&v=3.8"
 def kb_premium(lang):
     ar = lang == "ar"
     return InlineKeyboardMarkup([
+        [InlineKeyboardButton("⭐ " + ("شهري — 200 نجمة" if ar else "Monthly — 200 Stars"), callback_data="pay_month")],
+        [InlineKeyboardButton("⭐ " + ("3 أشهر + شهر مجانًا — 500 نجمة" if ar else "3 Months +1 Free — 500 Stars"), callback_data="pay_3month")],
+        [InlineKeyboardButton("⭐ " + ("6 أشهر + شهران مجانًا — 900 نجمة" if ar else "6 Months +2 Free — 900 Stars"), callback_data="pay_6month")],
+        [InlineKeyboardButton("⭐ " + ("سنوي + 6 أشهر مجانًا — 1500 نجمة" if ar else "Yearly +6 Free — 1500 Stars"), callback_data="pay_year")],
         [InlineKeyboardButton("📅 " + ("أسبوعي — $0.99" if ar else "Weekly — $0.99"), url=PADDLE_CHECKOUT+"?plan=weekly")],
         [InlineKeyboardButton("📆 " + ("شهري — $2.99" if ar else "Monthly — $2.99"), url=PADDLE_CHECKOUT+"?plan=monthly")],
         [InlineKeyboardButton("📦 " + ("3 أشهر — $6.99 🎁" if ar else "3 Months — $6.99 🎁"), url=PADDLE_CHECKOUT+"?plan=quarterly")],
@@ -6067,7 +6097,10 @@ async def process_payment(update, ctx):
 
 async def pre_checkout(update, ctx):
     query = update.pre_checkout_query
-    await query.answer(ok=True)
+    parts = (query.invoice_payload or "").split("_")
+    plan = PLANS.get(parts[1]) if len(parts) > 1 else None
+    ok = bool(plan) and query.currency == "XTR" and query.total_amount == plan["stars"]
+    await query.answer(ok=ok, error_message=None if ok else "تعذر التحقق من الخطة، جرّب /plans مجددًا.")
 
 async def successful_payment(update, ctx):
     lang = get_lang(ctx)
@@ -6076,7 +6109,18 @@ async def successful_payment(update, ctx):
     plan_key = parts[1] if len(parts) > 1 else "month"
     plan = PLANS.get(plan_key, PLANS["month"])
     uid = update.effective_user.id
-    expiry = activate_premium(uid, plan["days"])
+    payment = update.message.successful_payment
+    charge_id = payment.telegram_payment_charge_id
+    # المنصة مصدر الحقيقة: charge_id يمنع مضاعفة المدة عند إعادة المزامنة.
+    synced = await asyncio.to_thread(
+        api_bot_payment, uid, plan["plan_id"], charge_id, payment.total_amount,
+        getattr(update.effective_user, "username", "") or "",
+        getattr(update.effective_user, "first_name", "") or "", lang,
+    )
+    expiry = activate_premium(uid, plan["days"], charge_id)
+    server_expiry = str(synced.get("expiry") or synced.get("expiresAt") or synced.get("end_date") or "")[:10]
+    if synced.get("ok") and server_expiry:
+        expiry = server_expiry
     msg = tx("payment_success", lang).format(date=expiry)
     await update.message.reply_text(msg, parse_mode=ParseMode.MARKDOWN)
 
@@ -6146,6 +6190,32 @@ async def upgrade_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+async def plans_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """أمر /plans: باقات نجوم Telegram وأزرار الدفع، دون حجب المشترك الحالي."""
+    lang = get_lang(context)
+    ar = lang == "ar"
+    sub = await asyncio.to_thread(api_check_sub, str(update.effective_user.id))
+    current = sub.get("plan_ar", sub.get("plan", "Free"))
+    if ar:
+        msg = (f"💳 *خطتك الحالية: {current}*\n\n"
+               "⭐ *ادفع بنجوم Telegram:*\n"
+               "📆 شهري: 200 نجمة — 30 يومًا\n"
+               "📦 3 أشهر + شهر مجانًا: 500 نجمة — 120 يومًا\n"
+               "📦 6 أشهر + شهران مجانًا: 900 نجمة — 240 يومًا\n"
+               "🏆 سنوي + 6 أشهر مجانًا: 1500 نجمة — 545 يومًا\n\n"
+               "👇 اختر باقتك:")
+    else:
+        msg = (f"💳 *Your plan: {current}*\n\n"
+               "⭐ *Pay with Telegram Stars:*\n"
+               "📆 Monthly: 200 Stars — 30 days\n"
+               "📦 3 Months +1 Free: 500 Stars — 120 days\n"
+               "📦 6 Months +2 Free: 900 Stars — 240 days\n"
+               "🏆 Yearly +6 Free: 1500 Stars — 545 days\n\n"
+               "👇 Choose your plan:")
+    await update.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb_premium(lang))
+    return STATE_MAIN_MENU
+
+
 async def global_bot_error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     """معالج الأخطاء العام لمنع انهيار البوت عند تعارض الاتصال أو مشاكل الشبكة"""
     err = context.error
@@ -6179,6 +6249,8 @@ def main():
     app.add_handler(CommandHandler("pregnancy", cmd_pregnancy))
     app.add_handler(CommandHandler("link", link_account_cmd))
     app.add_handler(CommandHandler("upgrade", upgrade_cmd))
+    app.add_handler(CommandHandler("plans", plans_cmd))
+    app.add_handler(CallbackQueryHandler(process_payment, pattern="^pay_(month|3month|6month|year)$"))
     app.add_handler(CommandHandler("stats", stats_cmd))
     app.add_handler(CommandHandler("activate", activate_cmd))
     app.add_handler(CommandHandler("fixdose", fix_doses_cmd))
