@@ -15,10 +15,12 @@ def _plans():
 
 def test_catalog_durations_and_stars():
     plans = _plans()
-    assert (plans["month"]["stars"], plans["month"]["days"], plans["month"]["plan_id"]) == (200, 30, "monthly")
-    assert (plans["3month"]["stars"], plans["3month"]["days"], plans["3month"]["plan_id"]) == (500, 120, "3months")
-    assert (plans["6month"]["stars"], plans["6month"]["days"], plans["6month"]["plan_id"]) == (900, 240, "6months")
-    assert (plans["year"]["stars"], plans["year"]["days"], plans["year"]["plan_id"]) == (1500, 545, "yearly")
+    # Stars priced to match Paddle USD plans at ~$0.013/star.
+    assert (plans["week"]["stars"], plans["week"]["days"], plans["week"]["plan_id"]) == (75, 7, "weekly")
+    assert (plans["month"]["stars"], plans["month"]["days"], plans["month"]["plan_id"]) == (230, 30, "monthly")
+    assert (plans["3month"]["stars"], plans["3month"]["days"], plans["3month"]["plan_id"]) == (540, 120, "3months")
+    assert (plans["6month"]["stars"], plans["6month"]["days"], plans["6month"]["plan_id"]) == (920, 240, "6months")
+    assert (plans["year"]["stars"], plans["year"]["days"], plans["year"]["plan_id"]) == (1540, 545, "yearly")
 
 
 def test_plans_command_registered_inside_and_outside_conversation():
@@ -28,7 +30,7 @@ def test_plans_command_registered_inside_and_outside_conversation():
 
 
 def test_stars_buttons_and_callback_handler():
-    for key in ("pay_month", "pay_3month", "pay_6month", "pay_year"):
+    for key in ("pay_week", "pay_month", "pay_3month", "pay_6month", "pay_year"):
         assert f'callback_data="{key}"' in SRC
     assert 'CallbackQueryHandler(process_payment, pattern="^pay_' in SRC
 
