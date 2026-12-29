@@ -15,12 +15,13 @@ def _plans():
 
 def test_catalog_durations_and_stars():
     plans = _plans()
-    # Stars priced to match Paddle USD plans at ~$0.013/star.
-    assert (plans["week"]["stars"], plans["week"]["days"], plans["week"]["plan_id"]) == (75, 7, "weekly")
-    assert (plans["month"]["stars"], plans["month"]["days"], plans["month"]["plan_id"]) == (230, 30, "monthly")
-    assert (plans["3month"]["stars"], plans["3month"]["days"], plans["3month"]["plan_id"]) == (540, 120, "3months")
-    assert (plans["6month"]["stars"], plans["6month"]["days"], plans["6month"]["plan_id"]) == (920, 240, "6months")
-    assert (plans["year"]["stars"], plans["year"]["days"], plans["year"]["plan_id"]) == (1540, 545, "yearly")
+    # Bot Stars are ~25% below the platform SAR equivalent (bot services are fewer):
+    # full equivalent at ~0.087 SAR/star would be 45/130/300/520/860.
+    assert (plans["week"]["stars"], plans["week"]["days"], plans["week"]["plan_id"]) == (35, 7, "weekly")
+    assert (plans["month"]["stars"], plans["month"]["days"], plans["month"]["plan_id"]) == (100, 30, "monthly")
+    assert (plans["3month"]["stars"], plans["3month"]["days"], plans["3month"]["plan_id"]) == (225, 120, "3months")
+    assert (plans["6month"]["stars"], plans["6month"]["days"], plans["6month"]["plan_id"]) == (400, 240, "6months")
+    assert (plans["year"]["stars"], plans["year"]["days"], plans["year"]["plan_id"]) == (650, 545, "yearly")
 
 
 def test_plans_command_registered_inside_and_outside_conversation():

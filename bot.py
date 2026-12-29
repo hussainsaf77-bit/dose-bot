@@ -304,11 +304,11 @@ TEXTS = {
 "btn_settings": "⚙️ الإعدادات",
 "btn_premium": "⭐ الاشتراك المميز",
 "premium_menu": "⭐ *الاشتراك المميز*\n\nاختر خطتك:\n\n🆓 المجاني: 3 استعلامات لكل ميزة\n📅 أسبوعي: $0.99\n📆 شهري: $2.99\n📦 3 أشهر: $6.99 + شهر مجاني\n📦 6 أشهر: $11.99 + شهرين مجاناً\n🏆 سنوي: $19.99 + 6 أشهر مجاناً",
-"btn_week": "📅 أسبوعي — 75 ⭐ (~$0.99)",
-"btn_month": "🗓️ شهري — 230 ⭐ (~$2.99)",
-"btn_3month": "📅 3 أشهر + شهر مجانًا — 540 ⭐ (~$6.99)",
-"btn_6month": "📆 6 أشهر + شهران مجانًا — 920 ⭐ (~$11.99)",
-"btn_year": "🎯 سنوي + 6 أشهر مجانًا — 1540 ⭐ (~$19.99)",
+"btn_week": "📅 أسبوعي — 35 ⭐",
+"btn_month": "🗓️ شهري — 100 ⭐",
+"btn_3month": "📅 3 أشهر + شهر مجانًا — 225 ⭐",
+"btn_6month": "📆 6 أشهر + شهران مجانًا — 400 ⭐",
+"btn_year": "🎯 سنوي + 6 أشهر مجانًا — 650 ⭐",
 "premium_features": (
     "✨ *مميزات الاشتراك:*\n\n"
     "🔍 بحث في 500+ دواء\n"
@@ -384,11 +384,11 @@ TEXTS = {
 "btn_settings": "⚙️ Settings",
 "btn_premium": "⭐ Premium Subscription",
 "premium_menu": "⭐ *Premium Subscription*\n\nChoose your plan:\n\n🆓 Free: 3 queries per feature\n📅 Weekly: $0.99\n📆 Monthly: $2.99\n📦 3 Months: $6.99 + 1 month free\n📦 6 Months: $11.99 + 2 months free\n🏆 Annual: $19.99 + 6 months free",
-"btn_week": "📅 Weekly — 75 ⭐ (~$0.99)",
-"btn_month": "🗓️ Monthly — 230 ⭐ (~$2.99)",
-"btn_3month": "📅 3 Months +1 Free — 540 ⭐ (~$6.99)",
-"btn_6month": "📆 6 Months +2 Free — 920 ⭐ (~$11.99)",
-"btn_year": "🎯 Yearly +6 Free — 1540 ⭐ (~$19.99)",
+"btn_week": "📅 Weekly — 35 ⭐",
+"btn_month": "🗓️ Monthly — 100 ⭐",
+"btn_3month": "📅 3 Months +1 Free — 225 ⭐",
+"btn_6month": "📆 6 Months +2 Free — 400 ⭐",
+"btn_year": "🎯 Yearly +6 Free — 650 ⭐",
 "premium_features": (
     "✨ *Premium Features:*\n\n"
     "🔍 Search 500+ drugs\n"
@@ -5955,15 +5955,16 @@ from datetime import datetime, timedelta
 
 SUBS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "subscriptions.json")
 
-# أسعار النجوم متوافقة مع باقات Paddle بالدولار (النجمة ≈ $0.013):
-# $0.99≈75، $2.99≈230، $6.99≈540، $11.99≈920، $19.99≈1540.
+# أسعار نجوم البوت أقل من باقات المنصة لأن خدمات البوت أقل (خصم نحو 25%):
+# معادل المنصة بالريال 3.7/11.2/26.2/45/75 ر.س، وسعر شراء النجمة في السعودية ≈0.087 ر.س
+# (250 نجمة بـ21.79 ر.س)، فالمعادل الكامل 45/130/300/520/860، وأسعار البوت 35/100/225/400/650.
 # يجب أن تطابق stars في كتالوج المنصة (web-dose planCatalog) وإلا رفضت المزامنة.
 PLANS = {
-    "week":   {"stars": 75,   "days": 7,   "label": "أسبوعي", "plan_id": "weekly"},
-    "month":  {"stars": 230,  "days": 30,  "label": "شهري", "plan_id": "monthly"},
-    "3month": {"stars": 540,  "days": 120, "label": "3 أشهر + شهر مجانًا", "plan_id": "3months"},
-    "6month": {"stars": 920,  "days": 240, "label": "6 أشهر + شهران مجانًا", "plan_id": "6months"},
-    "year":   {"stars": 1540, "days": 545, "label": "سنوي + 6 أشهر مجانًا", "plan_id": "yearly"},
+    "week":   {"stars": 35,   "days": 7,   "label": "أسبوعي", "plan_id": "weekly"},
+    "month":  {"stars": 100,  "days": 30,  "label": "شهري", "plan_id": "monthly"},
+    "3month": {"stars": 225,  "days": 120, "label": "3 أشهر + شهر مجانًا", "plan_id": "3months"},
+    "6month": {"stars": 400,  "days": 240, "label": "6 أشهر + شهران مجانًا", "plan_id": "6months"},
+    "year":   {"stars": 650, "days": 545, "label": "سنوي + 6 أشهر مجانًا", "plan_id": "yearly"},
 }
 
 def load_subs():
@@ -6041,11 +6042,11 @@ PADDLE_CHECKOUT = "https://web-dose.vercel.app/?welcome=1&v=3.8"
 def kb_premium(lang):
     ar = lang == "ar"
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("⭐ " + ("أسبوعي — 75 نجمة" if ar else "Weekly — 75 Stars"), callback_data="pay_week")],
-        [InlineKeyboardButton("⭐ " + ("شهري — 230 نجمة" if ar else "Monthly — 230 Stars"), callback_data="pay_month")],
-        [InlineKeyboardButton("⭐ " + ("3 أشهر + شهر مجانًا — 540 نجمة" if ar else "3 Months +1 Free — 540 Stars"), callback_data="pay_3month")],
-        [InlineKeyboardButton("⭐ " + ("6 أشهر + شهران مجانًا — 920 نجمة" if ar else "6 Months +2 Free — 920 Stars"), callback_data="pay_6month")],
-        [InlineKeyboardButton("⭐ " + ("سنوي + 6 أشهر مجانًا — 1540 نجمة" if ar else "Yearly +6 Free — 1540 Stars"), callback_data="pay_year")],
+        [InlineKeyboardButton("⭐ " + ("أسبوعي — 35 نجمة" if ar else "Weekly — 35 Stars"), callback_data="pay_week")],
+        [InlineKeyboardButton("⭐ " + ("شهري — 100 نجمة" if ar else "Monthly — 100 Stars"), callback_data="pay_month")],
+        [InlineKeyboardButton("⭐ " + ("3 أشهر + شهر مجانًا — 225 نجمة" if ar else "3 Months +1 Free — 225 Stars"), callback_data="pay_3month")],
+        [InlineKeyboardButton("⭐ " + ("6 أشهر + شهران مجانًا — 400 نجمة" if ar else "6 Months +2 Free — 400 Stars"), callback_data="pay_6month")],
+        [InlineKeyboardButton("⭐ " + ("سنوي + 6 أشهر مجانًا — 650 نجمة" if ar else "Yearly +6 Free — 650 Stars"), callback_data="pay_year")],
         [InlineKeyboardButton("📅 " + ("أسبوعي — $0.99" if ar else "Weekly — $0.99"), url=PADDLE_CHECKOUT+"?plan=weekly")],
         [InlineKeyboardButton("📆 " + ("شهري — $2.99" if ar else "Monthly — $2.99"), url=PADDLE_CHECKOUT+"?plan=monthly")],
         [InlineKeyboardButton("📦 " + ("3 أشهر — $6.99 🎁" if ar else "3 Months — $6.99 🎁"), url=PADDLE_CHECKOUT+"?plan=quarterly")],
@@ -6205,21 +6206,21 @@ async def plans_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     current = sub.get("plan_ar", sub.get("plan", "Free"))
     if ar:
         msg = (f"💳 *خطتك الحالية: {current}*\n\n"
-               "⭐ *ادفع بنجوم Telegram:*\n"
-               "📅 أسبوعي: 75 نجمة — 7 أيام\n"
-               "📆 شهري: 230 نجمة — 30 يومًا\n"
-               "📦 3 أشهر + شهر مجانًا: 540 نجمة — 120 يومًا\n"
-               "📦 6 أشهر + شهران مجانًا: 920 نجمة — 240 يومًا\n"
-               "🏆 سنوي + 6 أشهر مجانًا: 1540 نجمة — 545 يومًا\n\n"
+               "⭐ *ادفع بنجوم Telegram (أرخص من المنصة لأن خدمات البوت أقل):*\n"
+               "📅 أسبوعي: 35 نجمة — 7 أيام\n"
+               "📆 شهري: 100 نجمة — 30 يومًا\n"
+               "📦 3 أشهر + شهر مجانًا: 225 نجمة — 120 يومًا\n"
+               "📦 6 أشهر + شهران مجانًا: 400 نجمة — 240 يومًا\n"
+               "🏆 سنوي + 6 أشهر مجانًا: 650 نجمة — 545 يومًا\n\n"
                "👇 اختر باقتك:")
     else:
         msg = (f"💳 *Your plan: {current}*\n\n"
-               "⭐ *Pay with Telegram Stars:*\n"
-               "📅 Weekly: 75 Stars — 7 days\n"
-               "📆 Monthly: 230 Stars — 30 days\n"
-               "📦 3 Months +1 Free: 540 Stars — 120 days\n"
-               "📦 6 Months +2 Free: 920 Stars — 240 days\n"
-               "🏆 Yearly +6 Free: 1540 Stars — 545 days\n\n"
+               "⭐ *Pay with Telegram Stars (cheaper than the platform, bot services are fewer):*\n"
+               "📅 Weekly: 35 Stars — 7 days\n"
+               "📆 Monthly: 100 Stars — 30 days\n"
+               "📦 3 Months +1 Free: 225 Stars — 120 days\n"
+               "📦 6 Months +2 Free: 400 Stars — 240 days\n"
+               "🏆 Yearly +6 Free: 650 Stars — 545 days\n\n"
                "👇 Choose your plan:")
     await update.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb_premium(lang))
     return STATE_MAIN_MENU
